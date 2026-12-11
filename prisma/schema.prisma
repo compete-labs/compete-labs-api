@@ -1,0 +1,716 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                                     String                               @id @default(ulid()) @db.VarChar
+  wallet_address                         String                               @unique @db.VarChar
+  username                               String?                              @unique @db.VarChar
+  email                                  String?                              @unique @db.VarChar
+  location                               String?                              @db.VarChar
+  institution                            String?                              @db.VarChar
+  created_at                             DateTime                             @default(now()) @db.Timestamptz(6)
+  updated_at                             DateTime?                            @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at                             DateTime?                            @db.Timestamptz(6)
+  certificate_participant_minteds        CertificateParticipantMinted[]
+  certificate_participant_winner_minteds CertificateParticipantWinnerMinted[]
+  competitions                           Competition[]
+  history_chats                          HistoryChat[]
+  nonce_connect                          NonceConnect?
+  organizations                          Organization[]
+  participant_winners                    ParticipantWinner[]
+  request_joins                          RequestJoin[]
+  signature_certificate_participants     SignatureCertificateParticipant[]
+  signature_certificate_winners          SignatureCertificateWinner[]
+  signature_set_winners                  SignatureSetWinner[]
+  signature_team_payments                SignatureTeamPayment[]
+  skill_description                      SkillDescriptionUser?
+  skills                                 SkillUser[]
+  social_media                           SocialMediaUser?
+  teams                                  Team[]
+  team_roles                             TeamRole[]
+  winner                                 Winner?
+
+  @@map("users")
+}
+
+model SkillUser {
+  id         String    @id @default(ulid()) @db.VarChar
+  user_id    String    @db.VarChar
+  skill_name String    @db.VarChar
+  level      String    @default("Intermediate") @db.VarChar
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at DateTime? @db.Timestamptz(6)
+  user       User      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([user_id, skill_name])
+  @@map("skills_user")
+}
+
+model SkillDescriptionUser {
+  id          String    @id @default(ulid()) @db.VarChar
+  description String    @db.VarChar
+  user_id     String    @unique @db.VarChar
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at  DateTime? @db.Timestamptz(6)
+  user        User      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("skill_description_user")
+}
+
+model RecomendationTeam {
+  id         String                 @id @default(ulid()) @db.VarChar
+  content    String                 @db.Text
+  embedding  Unsupported("vector")?
+  metadata   Json?
+  team_id    String                 @unique @db.VarChar
+  created_at DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at DateTime?              @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at DateTime?              @db.Timestamptz(6)
+  team       Team                   @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("recomendation_team")
+}
+
+model SocialMediaUser {
+  id            String    @id @default(ulid()) @db.VarChar
+  github_link   String    @db.VarChar
+  linkedin_link String    @db.VarChar
+  user_id       String    @unique @db.VarChar
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at    DateTime? @db.Timestamptz(6)
+  user          User      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("social_media_user")
+}
+
+model Organization {
+  id          String    @id @default(ulid()) @db.VarChar
+  tx_hash     String    @unique @db.VarChar
+  avatar_url  String?   @unique @db.VarChar
+  name        String?   @unique @db.VarChar
+  description String?   @unique @db.VarChar
+  user_id     String    @db.VarChar
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at  DateTime? @db.Timestamptz(6)
+  user        User      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("organization")
+}
+
+model CategoryCompetition {
+  id           String        @id @default(ulid()) @db.VarChar
+  title        String        @db.VarChar
+  created_at   DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at   DateTime?     @db.Timestamptz(6)
+  competitions Competition[]
+
+  @@map("category_competition")
+}
+
+model Competition {
+  id                                    String                               @id @default(ulid()) @db.VarChar
+  tx_hash                               String                               @unique @db.VarChar
+  name                                  String                               @db.VarChar
+  description                           String                               @db.VarChar
+  requirement                           String                               @db.VarChar
+  formation                             String                               @db.VarChar
+  format                                String                               @db.VarChar
+  registration_window                   DateTime                             @db.Timestamptz(6)
+  competition_window                    DateTime                             @db.Timestamptz(6)
+  submission_deadline                   DateTime                             @db.Timestamptz(6)
+  judging_review                        DateTime                             @db.Timestamptz(6)
+  result_announcement                   DateTime                             @db.Timestamptz(6)
+  pirze_certificate_claim               DateTime                             @db.Timestamptz(6)
+  certificate_cid                       String                               @db.VarChar
+  guidebook_cid                         String                               @db.VarChar
+  fee                                   Decimal?                             @db.Decimal(78, 0)
+  fee_token_address                     String?                              @db.VarChar
+  user_id                               String?                              @db.VarChar
+  price_competition_id                  String?                              @db.VarChar
+  category_id                           String?                              @db.VarChar
+  competition_id                        String                               @db.VarChar
+  indexer_state_id                      String?                              @db.VarChar
+  created_at                            DateTime                             @default(now()) @db.Timestamptz(6)
+  updated_at                            DateTime?                            @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at                            DateTime?                            @db.Timestamptz(6)
+  certificate_participant_minted        CertificateParticipantMinted[]
+  certificate_participant_winner_minted CertificateParticipantWinnerMinted[]
+  category                              CategoryCompetition?                 @relation(fields: [category_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  indexer_state                         IndexerState?                        @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  price_competition                     PriceCompetition?                    @relation(fields: [price_competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user                                  User?                                @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  competition_fee_paid                  CompetitionFeePaid?
+  participant_winners                   ParticipantWinner[]
+  prize_deposits                        PrizeDeposited[]
+  prize_distributions                   PrizeDistributed[]
+  prize_winners                         PrizeWinner[]
+  signature_certificate_participants    SignatureCertificateParticipant[]
+  signature_certificate_winners         SignatureCertificateWinner[]
+  signature_set_winners                 SignatureSetWinner[]
+  signature_create_competitions         SignatureCreateCompetition[]
+  signature_team_payments               SignatureTeamPayment[]
+  teams                                 Team[]
+  competition_embeddings                CompetitionEmbedding[]
+  competition_guidebook_embeddings      CompetitionGuidebookEmbedding[]
+  case_submissions                      CaseSubmission[]
+  evaluation_criterias                  EvaluationCriteria[]
+
+  @@map("competition")
+}
+
+model CaseSubmission {
+  id             String      @id @default(ulid()) @db.VarChar
+  case           String      @db.Text
+  competition_id String      @db.VarChar
+  created_at     DateTime    @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime?   @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at     DateTime?   @db.Timestamptz(6)
+  competition    Competition @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([competition_id], map: "ix_case_submission_competition_id")
+  @@map("case_submission")
+}
+
+model EvaluationCriteria {
+  id             String        @id @default(ulid()) @db.VarChar
+  criteria       String        @db.Text
+  instruction    String        @db.Text
+  weight         String        @db.VarChar
+  competition_id String        @db.VarChar
+  created_at     DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at     DateTime?     @db.Timestamptz(6)
+  competition    Competition   @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  rubric_levels  RubricLevel[]
+
+  @@index([competition_id], map: "ix_evaluation_criteria_competition_id")
+  @@map("evaluation_criteria")
+}
+
+model RubricLevel {
+  id                     String             @id @default(ulid()) @db.VarChar
+  level                  Int                @default(0)
+  criteria               String             @db.Text
+  evaluation_criteria_id String             @db.VarChar
+  created_at             DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime?          @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at             DateTime?          @db.Timestamptz(6)
+  evaluation_criteria    EvaluationCriteria @relation(fields: [evaluation_criteria_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([evaluation_criteria_id], map: "ix_rubric_level_evaluation_criteria_id")
+  @@map("rubric_level")
+}
+
+model PrizeWinner {
+  id                  String              @id @default(ulid()) @db.VarChar
+  winner_id           BigInt
+  category            String              @db.VarChar
+  amount              Decimal             @db.Decimal(78, 0)
+  certificate_cid     String              @db.VarChar
+  competition_id      String              @db.VarChar
+  created_at          DateTime            @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime?           @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at          DateTime?           @db.Timestamptz(6)
+  competition         Competition         @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  winner              Winner?
+  participant_winners ParticipantWinner[]
+
+  @@unique([competition_id, winner_id], map: "uq_prize_winner_competition_winner")
+  @@index([winner_id], map: "ix_prize_winner_winner_id")
+  @@map("prize_winner")
+}
+
+model Team {
+  id                                     String                               @id @default(ulid()) @db.VarChar
+  name                                   String                               @db.VarChar
+  visibility                             Boolean
+  requirement                            String                               @db.VarChar
+  competition_id                         String                               @db.VarChar
+  user_id                                String                               @db.VarChar
+  tx_hash                                String?                              @db.VarChar
+  created_at                             DateTime                             @default(now()) @db.Timestamptz(6)
+  updated_at                             DateTime?                            @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at                             DateTime?                            @db.Timestamptz(6)
+  certificate_participant_minteds        CertificateParticipantMinted[]
+  certificate_participant_winner_minteds CertificateParticipantWinnerMinted[]
+  participant_winners                    ParticipantWinner[]
+  request_joins                          RequestJoin[]
+  requirements_team                      RequirementsTeam?
+  recomendation_team                     RecomendationTeam?
+  skills_team                            SkillsTeam[]
+  signature_certificate_participants     SignatureCertificateParticipant[]
+  signature_certificate_winners          SignatureCertificateWinner[]
+  signature_set_winner                   SignatureSetWinner?
+  submission_project                     SubmissionProject?
+  draft_submission_project               DraftSubmissionProject?
+  competition                            Competition                          @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user                                   User                                 @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  team_codes                             TeamCode[]
+  team_roles                             TeamRole[]
+
+  @@index([tx_hash])
+  @@map("team")
+}
+
+model SkillsTeam {
+  id         String    @id @default(ulid()) @db.VarChar
+  name       String    @db.VarChar
+  team_id    String    @db.VarChar
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at DateTime? @db.Timestamptz(6)
+  team       Team      @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("skills_team")
+}
+
+model CompetitionEmbedding {
+  id             String                      @id @default(ulid()) @db.VarChar(255)
+  content        String                      @db.Text
+  embedding      Unsupported("vector(384)")?
+  metadata       Json?
+  competition_id String                      @db.VarChar(255)
+  chunk_type     String?                     @db.VarChar(100)
+  created_at     DateTime                    @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime?                   @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at     DateTime?                   @db.Timestamptz(6)
+  competition    Competition                 @relation(fields: [competition_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_competition_embedding_competition")
+
+  @@map("competition_embedding")
+}
+
+model CompetitionGuidebookEmbedding {
+  id             String                 @id @default(ulid()) @db.VarChar
+  content        String                 @db.Text
+  embedding      Unsupported("vector")?
+  metadata       Json?
+  competition_id String                 @db.VarChar
+  created_at     DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime?              @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at     DateTime?              @db.Timestamptz(6)
+  competition    Competition            @relation(fields: [competition_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_competition_guidebook_embedding_competition")
+
+  @@index([competition_id])
+  @@map("competition_guidebook_embedding")
+}
+
+model RequirementsTeam {
+  id          String    @id @default(ulid()) @db.VarChar
+  requirement String    @db.Text
+  team_id     String    @unique @db.VarChar
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at  DateTime? @db.Timestamptz(6)
+  team        Team      @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("requirements_team")
+}
+
+model RequestJoin {
+  id         String    @id @default(ulid()) @db.VarChar
+  status     String    @default("pending") @db.VarChar
+  user_id    String    @db.VarChar
+  team_id    String    @db.VarChar
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at DateTime? @db.Timestamptz(6)
+  team       Team      @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user       User      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("request_join")
+}
+
+model TeamCode {
+  id         String    @id @default(ulid()) @db.VarChar
+  code       String    @db.VarChar
+  team_id    String?   @db.VarChar
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at DateTime? @db.Timestamptz(6)
+  team       Team?     @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("team_code")
+}
+
+model TeamRole {
+  id         String    @id @default(ulid()) @db.VarChar
+  role       String    @default("leader") @db.VarChar
+  user_id    String    @db.VarChar
+  team_id    String    @db.VarChar
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at DateTime? @db.Timestamptz(6)
+  team       Team      @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user       User      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("team_role")
+}
+
+model SubmissionProject {
+  id            String        @id @default(ulid()) @db.VarChar
+  title         String        @db.VarChar
+  description   String?       @db.VarChar
+  document_cid  String        @db.VarChar
+  team_id       String        @unique @db.VarChar
+  created_at    DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at    DateTime?     @db.Timestamptz(6)
+  scoring_cache ScoringCache?
+  team          Team          @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("submission_project")
+}
+
+model ScoringCache {
+  id                    String            @id @default(ulid()) @db.VarChar
+  scoring_hash          String            @db.VarChar
+  result                Json
+  submission_project_id String            @unique @db.VarChar
+  created_at            DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime?         @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at            DateTime?         @db.Timestamptz(6)
+  submission_project    SubmissionProject @relation(fields: [submission_project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([scoring_hash], map: "ix_scoring_cache_scoring_hash")
+  @@map("scoring_cache")
+}
+
+model DraftSubmissionProject {
+  id           String    @id @default(ulid()) @db.VarChar
+  title        String    @db.VarChar
+  description  String?   @db.VarChar
+  document_cid String    @db.VarChar
+  team_id      String    @unique @db.VarChar
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at   DateTime? @db.Timestamptz(6)
+  team         Team      @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("draft_submission_project")
+}
+
+model Winner {
+  id              String      @id @default(ulid()) @db.VarChar
+  wallet_address  String      @db.VarChar
+  user_id         String      @unique @db.VarChar
+  prize_winner_id String      @unique @db.VarChar
+  created_at      DateTime    @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime?   @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at      DateTime?   @db.Timestamptz(6)
+  prize_winner    PrizeWinner @relation(fields: [prize_winner_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user            User        @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("winner")
+}
+
+model NonceConnect {
+  id               String        @id @default(ulid()) @db.VarChar
+  nonce            String        @unique @db.VarChar
+  user_id          String        @unique @db.VarChar
+  indexer_state_id String?       @db.VarChar
+  created_at       DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at       DateTime?     @db.Timestamptz(6)
+  user             User          @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  indexer_state    IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("nonce_connect")
+}
+
+model SignatureCertificateParticipant {
+  id               String        @id @default(ulid()) @db.VarChar
+  signature        String        @db.VarChar
+  user_id          String        @db.VarChar
+  competition_id   String        @db.VarChar
+  team_id          String        @db.VarChar
+  indexer_state_id String?       @db.VarChar
+  created_at       DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at       DateTime?     @db.Timestamptz(6)
+  competition      Competition   @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  indexer_state    IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  team             Team          @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user             User          @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("signature_certificate_participant")
+}
+
+model SignatureCertificateWinner {
+  id               String        @id @default(ulid()) @db.VarChar
+  signature        String        @db.VarChar
+  user_id          String        @db.VarChar
+  competition_id   String        @db.VarChar
+  team_id          String        @db.VarChar
+  indexer_state_id String?       @db.VarChar
+  created_at       DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at       DateTime?     @db.Timestamptz(6)
+  competition      Competition   @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  indexer_state    IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  team             Team          @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user             User          @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("signature_certificate_winner")
+}
+
+model SignatureSetWinner {
+  id               String        @id @default(ulid()) @db.VarChar
+  signature        String        @db.VarChar
+  user_id          String        @db.VarChar
+  competition_id   String        @db.VarChar
+  team_id          String        @unique @db.VarChar
+  indexer_state_id String?       @db.VarChar
+  created_at       DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at       DateTime?     @db.Timestamptz(6)
+  competition      Competition   @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  indexer_state    IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  team             Team          @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user             User          @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("signature_set_winner")
+}
+
+model SignatureCreateCompetition {
+  id               String        @id @default(ulid()) @db.VarChar
+  signature        String        @db.VarChar
+  competition_id   String?       @db.VarChar
+  indexer_state_id String?       @db.VarChar
+  created_at       DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at       DateTime?     @db.Timestamptz(6)
+  competition      Competition?  @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  indexer_state    IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("signature_create_competition")
+}
+
+model SignatureTeamPayment {
+  id               String        @id @default(ulid()) @db.VarChar
+  signature        String        @db.VarChar
+  user_id          String?       @db.VarChar
+  competition_id   String?       @db.VarChar
+  indexer_state_id String?       @db.VarChar
+  created_at       DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at       DateTime?     @db.Timestamptz(6)
+  user             User?         @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  competition      Competition?  @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  indexer_state    IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("signature_team_payment")
+}
+
+model ListingToken {
+  id               String        @id @default(ulid()) @db.VarChar
+  tx_hash          String        @db.VarChar
+  listing_token_id BigInt
+  token_address    String        @db.VarChar
+  is_active        Boolean       @default(true)
+  indexer_state_id String?       @db.VarChar
+  created_at       DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at       DateTime?     @db.Timestamptz(6)
+  indexer_state    IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("listing_token")
+}
+
+model PrizeDeposited {
+  id                String        @id @default(ulid()) @db.VarChar
+  tx_hash           String        @db.VarChar
+  treasury_prize_id BigInt
+  competition_id    String        @db.VarChar
+  token_address     String        @db.VarChar
+  sender            String        @db.VarChar
+  amount            Decimal       @db.Decimal(78, 0)
+  indexer_state_id  String?       @db.VarChar
+  created_at        DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at        DateTime?     @db.Timestamptz(6)
+  competition       Competition   @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  indexer_state     IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("prize_deposited")
+}
+
+model PriceCompetition {
+  id                       String        @id @default(ulid()) @db.VarChar
+  tx_hash                  String        @db.VarChar
+  price_competition_fee_id BigInt
+  treasury_fee             Decimal       @db.Decimal(78, 0)
+  token_address            String        @db.VarChar
+  title                    String        @db.VarChar
+  description              String        @db.VarChar
+  indexer_state_id         String?       @db.VarChar
+  created_at               DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at               DateTime?     @db.Timestamptz(6)
+  competitions             Competition[]
+  indexer_state            IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([price_competition_fee_id, indexer_state_id], map: "uq_price_competition_fee_id_indexer_state")
+  @@map("price_competition")
+}
+
+model CompetitionFeePaid {
+  id               String        @id @default(ulid()) @db.VarChar
+  tx_hash          String        @db.VarChar
+  competition_id   String        @unique @db.VarChar
+  payer            String        @db.VarChar
+  token_address    String        @db.VarChar
+  amount           Decimal       @db.Decimal(78, 0)
+  indexer_state_id String?       @db.VarChar
+  created_at       DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at       DateTime?     @db.Timestamptz(6)
+  competition      Competition   @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  indexer_state    IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("competition_fee_paid")
+}
+
+model ParticipantWinner {
+  id               String        @id @default(ulid()) @db.VarChar
+  tx_hash          String        @db.VarChar
+  // FK 1:N to users.wallet_address — one wallet may win multiple competitions/categories.
+  participant      String        @db.VarChar
+  title            String        @db.VarChar
+  competition_id   String        @db.VarChar
+  team_id          String?       @db.VarChar
+  // Direct FK to prize_winner.winner_id (BigInt, unique per competition); 1 prize_winner : N participant_winner
+  prize_winner_id  BigInt?       @db.BigInt
+  indexer_state_id String?       @db.VarChar
+  created_at       DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at       DateTime?     @db.Timestamptz(6)
+  competition      Competition   @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  team             Team?         @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  indexer_state    IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  prize_winner     PrizeWinner?  @relation(fields: [competition_id, prize_winner_id], references: [competition_id, winner_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_participant_winner_prize_winner")
+  user             User          @relation(fields: [participant], references: [wallet_address], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([participant], map: "ix_participant_winner_participant")
+  @@index([prize_winner_id], map: "ix_participant_winner_prize_winner_id")
+  @@index([team_id], map: "ix_participant_winner_team_id")
+  @@map("participant_winner")
+}
+
+model PrizeDistributed {
+  id                String        @id @default(ulid()) @db.VarChar
+  tx_hash           String        @db.VarChar
+  treasury_prize_id BigInt
+  competition_id    String        @db.VarChar
+  token_address     String        @db.VarChar
+  recipient         String        @db.VarChar
+  amount            Decimal       @db.Decimal(78, 0)
+  indexer_state_id  String?       @db.VarChar
+  created_at        DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at        DateTime?     @db.Timestamptz(6)
+  competition       Competition   @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  indexer_state     IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("prize_distributed")
+}
+
+model CertificateParticipantMinted {
+  id               String        @id @default(ulid()) @db.VarChar
+  tx_hash          String        @db.VarChar
+  token_id         BigInt
+  competition_id   String        @db.VarChar
+  team_id          String?       @db.VarChar
+  uri              String        @db.VarChar
+  user_id          String?       @db.VarChar
+  indexer_state_id String?       @db.VarChar
+  created_at       DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at       DateTime?     @db.Timestamptz(6)
+  competition      Competition   @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  indexer_state    IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  team             Team?         @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user             User?         @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([team_id], map: "ix_certificate_participant_minted_team_id")
+  @@index([user_id], map: "ix_certificate_participant_minted_user_id")
+  @@map("certificate_participant_minted")
+}
+
+model CertificateParticipantWinnerMinted {
+  id               String        @id @default(ulid()) @db.VarChar
+  tx_hash          String        @db.VarChar
+  token_id         BigInt
+  competition_id   String        @db.VarChar
+  team_id          String?       @db.VarChar
+  winner_id        BigInt
+  uri              String        @db.VarChar
+  user_id          String?       @db.VarChar
+  indexer_state_id String?       @db.VarChar
+  created_at       DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at       DateTime?     @db.Timestamptz(6)
+  competition      Competition   @relation(fields: [competition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  indexer_state    IndexerState? @relation(fields: [indexer_state_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  team             Team?         @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user             User?         @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([team_id], map: "ix_certificate_participant_winner_minted_team_id")
+  @@index([user_id], map: "ix_certificate_participant_winner_minted_user_id")
+  @@map("certificate_participant_winner_minted")
+}
+
+model IndexerState {
+  id                                     String                               @id @default(ulid()) @db.VarChar
+  contract_address                       String                               @db.VarChar
+  chain_id                               Int
+  last_scanned_block                     Int
+  created_at                             DateTime                             @default(now()) @db.Timestamptz(6)
+  updated_at                             DateTime?                            @default(now()) @updatedAt @db.Timestamptz(6)
+  certificate_participant_minteds        CertificateParticipantMinted[]
+  certificate_participant_winner_minteds CertificateParticipantWinnerMinted[]
+  competitions                           Competition[]
+  competition_fee_paids                  CompetitionFeePaid[]
+  listing_tokens                         ListingToken[]
+  nonce_connects                         NonceConnect[]
+  participant_winners                    ParticipantWinner[]
+  price_competitions                     PriceCompetition[]
+  prize_deposits                         PrizeDeposited[]
+  prize_distributions                    PrizeDistributed[]
+  signature_certificate_participants     SignatureCertificateParticipant[]
+  signature_certificate_winners          SignatureCertificateWinner[]
+  signature_set_winners                  SignatureSetWinner[]
+  signature_create_competitions          SignatureCreateCompetition[]
+  signature_team_payments                SignatureTeamPayment[]
+
+  @@unique([contract_address, chain_id])
+  @@index([contract_address], map: "ix_indexer_state_contract_address")
+  @@map("indexer_state")
+}
+
+model HistoryChat {
+  id         String    @id @default(ulid()) @db.VarChar
+  id_redis   String    @db.VarChar
+  question   String    @db.Text
+  answer     String    @db.Text
+  user_id    String    @db.VarChar
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
+  deleted_at DateTime? @db.Timestamptz(6)
+  user       User      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id_redis], map: "ix_history_chat_id_redis")
+  @@index([user_id], map: "ix_history_chat_user_id")
+  @@map("history_chat")
+}
