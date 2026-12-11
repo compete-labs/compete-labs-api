@@ -20,7 +20,7 @@ export class UpdateOrganizationProfileDto {
 
   @ApiPropertyOptional({
     description: 'Organization logo URL or IPFS gateway URL',
-    example: 'http://localhost:8081/ipfs/Qm...',
+    example: 'http://localhost:8003/api/ipfs/Qm...',
   })
   @IsOptional()
   @IsString()

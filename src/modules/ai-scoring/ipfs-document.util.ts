@@ -47,7 +47,7 @@ export function isSupportedMime(mime: string): boolean {
  * - URI `ipfs://<cid>`
  * - URL gateway (`http(s)://host/ipfs/<cid>`)
  * - URL http(s) biasa (diunduh langsung)
- * Kubo API (/api/v0/cat) dicoba lebih dulu, lalu gateway HTTP.
+ * IPFS service fetch endpoint (/api/ipfs/<cid>) dipakai sebagai sumber utama.
  */
 export async function fetchIpfsDocument(documentCid: string): Promise<{
   buffer: Buffer;
@@ -60,18 +60,14 @@ export async function fetchIpfsDocument(documentCid: string): Promise<{
     throw new Error('document_cid is empty');
   }
 
-  const apiBase = (
-    process.env.KUBO_API_URL ||
-    process.env.IPFS_API_URL ||
-    process.env.NEXT_PUBLIC_IPFS_API_URL ||
-    'http://127.0.0.1:5001'
+  // IPFS service base URL. If it already points at /api/ipfs, use it as-is;
+  // otherwise append the endpoint. Fetch endpoint: /api/ipfs/<cid>.
+  const baseUrl = (
+    process.env.IPFS_BASE_URL || 'http://localhost:8003'
   ).replace(/\/$/, '');
-
-  const gatewayBase = (
-    process.env.IPFS_GATEWAY_URL ||
-    process.env.KUBO_GATEWAY_URL ||
-    'http://127.0.0.1:8080'
-  ).replace(/\/$/, '');
+  const gatewayBase = baseUrl.endsWith('/api/ipfs')
+    ? baseUrl
+    : `${baseUrl}/api/ipfs`;
 
   let buffer: Buffer | null = null;
   const errors: string[] = [];
@@ -94,35 +90,16 @@ export async function fetchIpfsDocument(documentCid: string): Promise<{
 
   if (!buffer && cid) {
     try {
-      const res = await fetch(
-        `${apiBase}/api/v0/cat?arg=${encodeURIComponent(cid)}`,
-        {
-          method: 'POST',
-          signal: AbortSignal.timeout(60_000),
-        },
-      );
-      if (res.ok) {
-        buffer = Buffer.from(await res.arrayBuffer());
-      } else {
-        errors.push(`Kubo cat HTTP ${res.status}`);
-      }
-    } catch (error: any) {
-      errors.push(`Kubo cat failed: ${error?.message || error}`);
-    }
-  }
-
-  if (!buffer && cid) {
-    try {
-      const res = await fetch(`${gatewayBase}/ipfs/${cid}`, {
+      const res = await fetch(`${gatewayBase}/${encodeURIComponent(cid)}`, {
         signal: AbortSignal.timeout(60_000),
       });
       if (res.ok) {
         buffer = Buffer.from(await res.arrayBuffer());
       } else {
-        errors.push(`IPFS gateway HTTP ${res.status}`);
+        errors.push(`IPFS service HTTP ${res.status}`);
       }
     } catch (error: any) {
-      errors.push(`IPFS gateway failed: ${error?.message || error}`);
+      errors.push(`IPFS service failed: ${error?.message || error}`);
     }
   }
 

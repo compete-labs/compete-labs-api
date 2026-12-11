@@ -4,32 +4,36 @@ import { keccak256, stringToHex } from 'viem';
 const logger = new Logger('IpfsUtil');
 
 /**
- * Pin a JSON metadata object to Kubo IPFS via /api/v0/add and return the CID (raw, without ipfs:// prefix).
- * Mirrors the web Kubo upload used in `cobalt-protocol-web/app/api/ipfs/route.ts` but for JSON metadata.
- * Falls back to deterministic CID in test env when Kubo is unreachable.
+ * Pin a JSON metadata object to the IPFS service via /api/ipfs and return the CID (raw, without ipfs:// prefix).
+ * Mirrors the web upload used in `cobalt-protocol-web/app/api/ipfs/route.ts` but for JSON metadata.
+ * Falls back to deterministic CID in test env when the IPFS service is unreachable.
  */
 export async function pinJsonToIpfs(
   metadata: Record<string, unknown>,
 ): Promise<string> {
   const jsonStr = JSON.stringify(metadata);
-  const endpoint =
-    process.env.KUBO_API_URL ||
-    process.env.IPFS_API_URL ||
-    process.env.NEXT_PUBLIC_IPFS_API_URL ||
-    'http://127.0.0.1:5001';
-
-  const normalized = endpoint.replace(/\/$/, '');
+  const baseUrl = (
+    process.env.IPFS_BASE_URL || 'http://localhost:8003'
+  ).replace(/\/$/, '');
+  // IPFS service upload endpoint. If the base URL already points at
+  // /api/ipfs, use it as-is; otherwise append the endpoint.
+  const uploadUrl = baseUrl.endsWith('/api/ipfs')
+    ? baseUrl
+    : `${baseUrl}/api/ipfs`;
+  const apiKey =
+    process.env.IPFS_API_KEY || 'da33e3d02af0b592730131c495ee50c3';
   // Node 18+ has global Blob / FormData / fetch
   const blob = new Blob([jsonStr], { type: 'application/json' });
   const form = new FormData();
-  // Kubo expects multipart field "file"
+  // IPFS service expects multipart field "file"
   form.append('file', blob, 'metadata.json');
 
   try {
     let res: Response;
     try {
-      res = await fetch(`${normalized}/api/v0/add`, {
+      res = await fetch(uploadUrl, {
         method: 'POST',
+        headers: { 'X-API-KEY': apiKey },
         body: form as unknown as BodyInit,
       });
     } catch (e: any) {
@@ -38,7 +42,7 @@ export async function pinJsonToIpfs(
 
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
-      throw new Error(`Kubo IPFS pin failed (${res.status}): ${errText}`);
+      throw new Error(`IPFS service pin failed (${res.status}): ${errText}`);
     }
 
     const text = await res.text();
@@ -48,13 +52,13 @@ export async function pinJsonToIpfs(
     try {
       data = JSON.parse(lastLine);
     } catch {
-      throw new Error(`Failed to parse Kubo IPFS response: ${text}`);
+      throw new Error(`Failed to parse IPFS service response: ${text}`);
     }
 
     const cid: string =
       data.Hash || data.Cid?.['/'] || data.cid || data.Hash || '';
     if (!cid) {
-      throw new Error(`No CID returned from Kubo IPFS: ${text}`);
+      throw new Error(`No CID returned from IPFS service: ${text}`);
     }
     return cid;
   } catch (e: any) {
@@ -74,7 +78,7 @@ export async function pinJsonToIpfs(
       return fake;
     }
     logger.error(
-      `Failed to pin JSON to IPFS (${normalized}/api/v0/add): ${e?.message || e}`,
+      `Failed to pin JSON to IPFS (${uploadUrl}): ${e?.message || e}`,
     );
     throw new Error(
       `Failed to pin certificate metadata to IPFS: ${e?.message || e}`,
