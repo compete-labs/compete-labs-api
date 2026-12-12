@@ -23,10 +23,10 @@ export function deriveNumericTeamId(teamId: string): bigint {
 export function getCompetitionContractAddress(): `0x${string}` {
   const raw = process.env.COMPETITION_CONTRACT;
   if (!raw || !isAddress(raw)) {
-    // Unified canonical CompetitionManager on BotChain testnet
-    // Must match web NEXT_PUBLIC_COMPETITION_CONTRACT=0x9e6b43620BfE855f48535229304820C9d8D779F5
+    // Canonical CompetitionManager deployment (must match
+    // compete.labs-web NEXT_PUBLIC_COMPETITION_CONTRACT and indexer COMPETITION_CONTRACT)
     const fallback =
-      '0x9e6b43620BfE855f48535229304820C9d8D779F5' as `0x${string}`;
+      '0xb2851fbc57b9013Bd63fCF5beaeF76011Ebbd8a0' as `0x${string}`;
     if (!raw) {
       return fallback;
     }
